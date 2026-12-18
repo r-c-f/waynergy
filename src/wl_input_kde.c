@@ -70,6 +70,7 @@ bool wlInputInitKde(struct wlContext *ctx)
 		.key_map = key_map,
 	};
 	wlLoadButtonMap(ctx);
+	wlLoadWheelConf(ctx);
 	logInfo("Using KDE fake input protocol");
 	return true;
 }

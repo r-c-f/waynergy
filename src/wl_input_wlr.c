@@ -114,6 +114,7 @@ bool wlInputInitWlr(struct wlContext *ctx)
 		.key_map = key_map,
 	};
 	wlLoadButtonMap(ctx);
+	wlLoadWheelConf(ctx);
 	logInfo("Using wlroots virtual input protocols");
 	return true;
 }
