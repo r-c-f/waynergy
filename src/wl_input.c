@@ -31,6 +31,19 @@ void wlLoadButtonMap(struct wlContext *ctx)
 	}
 };
 
+/* wheel accumulation settings -- synergy sends 120 units per notch */
+
+void wlLoadWheelConf(struct wlContext *ctx)
+{
+	ctx->input.wheel_notch_size = configTryLong("wheel/notch_size", 120);
+	if (ctx->input.wheel_notch_size < 1) {
+		logWarn("Invalid wheel/notch_size %ld, using 120", ctx->input.wheel_notch_size);
+		ctx->input.wheel_notch_size = 120;
+	}
+	ctx->input.wheel_reset_timeout = configTryLong("wheel/reset_timeout", 500);
+	logDbg("Wheel notch size: %ld, reset timeout: %ld", ctx->input.wheel_notch_size, ctx->input.wheel_reset_timeout);
+}
+
 
 /* Code to track keyboard state for modifier masks
  * because the synergy protocol is less than ideal at sending us modifiers
@@ -287,7 +300,52 @@ void wlMouseButton(struct wlContext *ctx, int button, int state)
 	logDbg("Mouse button: %d (mapped to %d), state: %d", button, ctx->input.button_map[button], state);
 	ctx->input.mouse_button(&ctx->input, ctx->input.button_map[button], state);
 }
+
+/* Turn a wheel delta into whole notches. High-resolution wheels and smooth
+ * scrolling on the server side split each notch into lots of tiny deltas, and
+ * the backends can only send whole notches, so keep the remainder around.
+ * Round at half a notch, as servers don't always add up to exactly 120. */
+static int wheel_notches(struct wlInput *input, int axis, signed short delta)
+{
+	int dir, notches;
+	long half;
+
+	if (!delta)
+		return 0;
+	dir = delta > 0 ? 1 : -1;
+	/* changing direction throws away whatever was left over */
+	if (dir != input->wheel_dir[axis]) {
+		input->wheel_acc[axis] = 0;
+		input->wheel_dir[axis] = dir;
+	}
+	input->wheel_acc[axis] += delta;
+	half = (input->wheel_notch_size + 1) / 2;
+	notches = 0;
+	while (input->wheel_acc[axis] * dir >= half) {
+		input->wheel_acc[axis] -= dir * input->wheel_notch_size;
+		notches += dir;
+	}
+	return notches;
+}
+
 void wlMouseWheel(struct wlContext *ctx, signed short dx, signed short dy)
 {
-	ctx->input.mouse_wheel(&ctx->input, dx, dy);
+	int nx, ny;
+	uint32_t now;
+
+	now = wlTS(ctx);
+	/* don't let a stale partial notch leak into a new scroll */
+	if ((int32_t)(now - ctx->input.wheel_last) > ctx->input.wheel_reset_timeout) {
+		ctx->input.wheel_acc[0] = ctx->input.wheel_acc[1] = 0;
+		ctx->input.wheel_dir[0] = ctx->input.wheel_dir[1] = 0;
+	}
+	ctx->input.wheel_last = now;
+
+	nx = wheel_notches(&ctx->input, 0, dx);
+	ny = wheel_notches(&ctx->input, 1, dy);
+	while (nx || ny) {
+		ctx->input.mouse_wheel(&ctx->input, (nx > 0) - (nx < 0), (ny > 0) - (ny < 0));
+		nx -= (nx > 0) - (nx < 0);
+		ny -= (ny > 0) - (ny < 0);
+	}
 }

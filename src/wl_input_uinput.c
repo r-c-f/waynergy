@@ -231,6 +231,7 @@ bool wlInputInitUinput(struct wlContext *ctx)
 		.update_geom = update_geom,
 	};
 	wlLoadButtonMap(ctx);
+	wlLoadWheelConf(ctx);
 
 	if (!init_key(ui))
 		goto error;

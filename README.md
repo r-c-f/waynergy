@@ -279,6 +279,20 @@ button map in use:
 Given here is the default; each of 6 protocol possibilities is mapped to a
 value based on `/usr/include/linux/input-event-keycodes.h`. 
 
+#### Wheel
+
+Wheel movement from the server comes in units of `120` per notch, but
+high-resolution wheels and smooth scrolling on the server can split a single
+notch into dozens of tiny deltas. These are added up and sent on as whole
+notches, rounding at half a notch:
+```
+[wheel]
+notch_size = 120 # server units per notch
+reset_timeout = 500 # milliseconds before a partial notch is dropped
+```
+Given here is the default; a partial notch is also dropped whenever the
+scroll direction changes.
+
 #### Screensaver
 
 `screensaver/start` should contain a command to be run when the screensaver is

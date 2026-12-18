@@ -76,6 +76,13 @@ struct wlInput {
 	bool *id_keymap_valid;
 	/* mouse button map */
 	int button_map[WL_INPUT_BUTTON_COUNT];
+	/* wheel accumulation -- servers may split a notch into many
+	 * small deltas, so track partial notches per axis */
+	long wheel_notch_size;
+	long wheel_reset_timeout;
+	long wheel_acc[2];
+	int wheel_dir[2];
+	uint32_t wheel_last;
 	/* wayland context */
 	struct wlContext *wl_ctx;
 	/* actual functions */
@@ -135,6 +142,8 @@ extern void wlDisplayFlush(struct wlContext *ctx);
 extern int wlKeySetConfigLayout(struct wlContext *ctx);
 /* load button map */
 extern void wlLoadButtonMap(struct wlContext *ctx);
+/* load wheel accumulation settings */
+extern void wlLoadWheelConf(struct wlContext *ctx);
 /* set up the wayland context */
 extern bool wlSetup(struct wlContext *context, int width, int height, char *backend);
 
