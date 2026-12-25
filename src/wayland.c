@@ -162,7 +162,7 @@ void wlOutputRemove(struct wlOutput **outputs, struct wlOutput *output)
 		}
 		prev->next = prev->next->next;
 	} else {
-		*outputs = NULL;
+		*outputs = output->next;
 	}
 	free(output->name);
 	free(output->desc);
