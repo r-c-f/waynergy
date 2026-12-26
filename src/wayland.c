@@ -616,6 +616,10 @@ void wlPollProc(struct wlContext *ctx, short revents)
 	if (revents & POLLIN) {
 //		wl_display_cancel_read(display);
 		wl_display_dispatch(ctx->display);
+		/* handlers may have queued requests, such as binding an output
+		 * that came back. Send them now: no other event may come to
+		 * trigger the next dispatch, and with it a flush */
+		wlDisplayFlush(ctx);
 	}
 	if (revents & POLLHUP) {
 		logErr("Lost wayland connection");
